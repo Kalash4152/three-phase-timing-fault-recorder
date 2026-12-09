@@ -1,0 +1,20 @@
+Recorder design
+
+No separate open-hardware or source-code license has been declared for the
+recorder-specific RTL, tests, documentation, or top-level physical design.
+The upstream library elements retain their original terms.
+
+Third-party materials
+
+The physical views use SKY130 High Density standard cells from the SkyWater
+Open PDK and Efabless supplemental cells distributed by Open PDKs. The
+upstream Apache License 2.0 text is in docs/third-party-apache-2.0.txt.
+
+SkyWater SKY130 High Density standard cells:
+https://github.com/google/skywater-pdk-libs-sky130_fd_sc_hd
+
+Open PDKs and Efabless supplemental cells:
+https://github.com/fossi-foundation/open-pdks
+
+Tiny Tapeout's published workflows and templates remain under their own
+licenses. The repository invokes the upstream GitHub Actions by reference.

@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+test/gate_level_netlist.v
+test/sim_build/
+test/results.xml
+test/*.fst
+test/*.vcd
+tt/
+tt_submission/
+datasheet.pdf

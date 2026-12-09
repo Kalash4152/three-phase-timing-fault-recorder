@@ -1,0 +1,79 @@
+name: gds
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gds:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify approved release inputs
+        run: sha256sum --strict -c layout/release.sha256
+      - name: Package the signed GDS with Tiny Tapeout
+        uses: TinyTapeout/tt-gds-action/custom_gds@c3bc88b5690120c76e1dbd802544452cd36fa40c # ttsky27a
+        with:
+          pdk: sky130A
+          top_module: tt_um_kalash4152_tpfr
+          gds_path: layout/tt_um_kalash4152_tpfr.gds
+          lef_path: layout/tt_um_kalash4152_tpfr.lef
+          verilog_path: layout/tt_um_kalash4152_tpfr.v
+          tools-ref: 26158c437c3916b7ff96c5c00bd189e244c45b52
+
+  precheck:
+    needs: gds
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: TinyTapeout/tt-gds-action/precheck@c3bc88b5690120c76e1dbd802544452cd36fa40c # ttsky27a
+        with:
+          tools-ref: 26158c437c3916b7ff96c5c00bd189e244c45b52
+
+  gl_test:
+    needs: gds
+    runs-on: ubuntu-26.04
+    env:
+      PDK_ROOT: /home/runner/pdk
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+      - name: Bind tests to the hosted submission artifact
+        run: |
+          for extension in gds lef v; do
+            file="tt_um_kalash4152_tpfr.$extension"
+            cmp "layout/$file" "tt_submission/$file"
+            sha256sum "tt_submission/$file"
+          done
+          cp tt_submission/tt_um_kalash4152_tpfr.v test/gate_level_netlist.v
+      # custom_gds emits PDK without PDK_VERSION. The normal gl_test action
+      # expects both keys, so this job pins the precheck's SKY model version.
+      - uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: sky130A
+          pdk_version: 0536d02d875c8f67dd7cca3902ac457e62f20005
+          pdk_root: /home/runner/pdk
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install the normal Tiny Tapeout simulation dependencies
+        run: |
+          pip install -r test/requirements.txt
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+      - name: Test the powered netlist
+        working-directory: test
+        run: |
+          GATES=yes make
+          python -m cocotb_tools.check_results results.xml
+      - name: Archive gate test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gatelevel_test_results
+          path: test/results.xml

@@ -1,0 +1,19 @@
+name: docs
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the Tiny Tapeout datasheet
+        uses: TinyTapeout/tt-gds-action/docs@c3bc88b5690120c76e1dbd802544452cd36fa40c # ttsky27a
+        with:
+          pdk: sky130A
+          tools-ref: 26158c437c3916b7ff96c5c00bd189e244c45b52
